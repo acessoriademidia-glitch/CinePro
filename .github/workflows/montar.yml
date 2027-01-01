@@ -1,0 +1,61 @@
+name: Montar app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: montar
+  cancel-in-progress: true
+jobs:
+  logica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testar cortes, legendas e cards
+        run: swift test --package-path Core
+  ipa:
+    # Faltam Macs no GitHub: pede três tipos e aproveita o que ficar livre primeiro.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Usar o Xcode mais novo da máquina
+        run: |
+          NOVO=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$NOVO" ]; then sudo xcode-select -s "$NOVO"; fi
+          xcodebuild -version
+      - name: Gerar projeto
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Compilar para iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project CinePro.xcodeproj -scheme CinePro \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Empacotar IPA (sem assinatura)
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CinePro.app Payload/
+          zip -qry CinePro.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CinePro-ipa-${{ matrix.mac }}
+          path: CinePro.ipa
+      - name: Publicar para baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.1.${{ github.run_number }}"
+          gh release view "$TAG" >/dev/null 2>&1 && { echo "Já publicado"; exit 0; }
+          gh release create "$TAG" CinePro.ipa --title "CinePro $TAG" \
+            --notes "IPA sem assinatura. Assine com Sideloadly ou AltStore." --target "$GITHUB_SHA" \
+            || gh release view "$TAG"
