@@ -23,6 +23,20 @@ struct VisorPlayer: UIViewRepresentable {
     }
 }
 
+/// Margens da tela (relógio/Wi‑Fi em cima, barrinha de início embaixo) lidas direto do iPhone.
+enum Janela {
+    @MainActor static var margens: UIEdgeInsets {
+        let cenas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let janelas = cenas.flatMap { $0.windows }
+        let janela = janelas.first { $0.isKeyWindow } ?? janelas.first
+        var m = janela?.safeAreaInsets ?? .zero
+        let barra = cenas.first?.statusBarManager?.statusBarFrame.height ?? 0
+        m.top = max(m.top, barra, 24)
+        if m.top > 30 { m.bottom = max(m.bottom, 20) }
+        return m
+    }
+}
+
 struct EditorView: View {
     @StateObject private var ed: Editor
     @Environment(\.dismiss) private var fechar
@@ -37,13 +51,18 @@ struct EditorView: View {
     var body: some View {
         // Alturas fixas calculadas pela tela: nada passa por baixo da barra de status nem da barra de início.
         GeometryReader { geo in
+            let margem = Janela.margens
+            let topo = max(geo.safeAreaInsets.top, margem.top)
+            let baixo = max(geo.safeAreaInsets.bottom, margem.bottom)
+            let altura = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topo - baixo
             let alturaTopo: CGFloat = 52
-            let alturaControles: CGFloat = 50
+            let alturaControles: CGFloat = 56
             let alturaLinha: CGFloat = 62
             let alturaAbas: CGFloat = 56
-            let alturaPainel: CGFloat = ed.painelAberto ? min(236, max(150, geo.size.height * 0.28)) : 0
-            let alturaVideo = max(140, geo.size.height - alturaTopo - alturaControles - alturaLinha - alturaAbas - alturaPainel)
+            let alturaPainel: CGFloat = ed.painelAberto ? min(236, max(150, altura * 0.28)) : 0
+            let alturaVideo = max(140, altura - alturaTopo - alturaControles - alturaLinha - alturaAbas - alturaPainel)
             VStack(spacing: 0) {
+                Color.clear.frame(height: topo)
                 barraTopo
                     .frame(height: alturaTopo)
                 VisorEditavel(ed: ed)
@@ -62,10 +81,14 @@ struct EditorView: View {
                 }
                 barraAbas
                     .frame(height: alturaAbas)
+                Color(hex: "#120E1C").frame(height: baixo)
             }
-            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+            .frame(width: geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing,
+                   height: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom, alignment: .top)
             .clipped()
+            .ignoresSafeArea()
         }
+        .ignoresSafeArea()
         .background(Tema.fundo.ignoresSafeArea())
         .animation(.easeOut(duration: 0.2), value: ed.painelAberto)
         .task { await ed.abrir() }
@@ -107,12 +130,6 @@ struct EditorView: View {
                 .disabled(!ed.podeDesfazer)
             Button { ed.refazer() } label: { Image(systemName: "arrow.uturn.forward").frame(width: 34, height: 36) }
                 .disabled(!ed.podeRefazer)
-            Button("Exportar") {
-                mostrarExportar = true
-                Task { await ed.exportar() }
-            }
-            .buttonStyle(BotaoPrincipal())
-            .disabled(ed.status != nil)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
@@ -122,7 +139,7 @@ struct EditorView: View {
         HStack {
             Text("\(formatarTempo(ed.tempoSaida)) / \(formatarTempo(ed.duracaoSaida))")
                 .font(.system(size: 13, design: .monospaced)).foregroundStyle(Tema.apagado)
-                .frame(width: 110, alignment: .leading)
+                .frame(width: 130, alignment: .leading)
             Spacer()
             Button { ed.tocarPausar() } label: {
                 Image(systemName: ed.tocando ? "pause.fill" : "play.fill")
@@ -132,12 +149,15 @@ struct EditorView: View {
                     .background(Color.white, in: Circle())
             }
             Spacer()
-            HStack(spacing: 14) {
-                Button { ed.irParaSaida(ed.tempoSaida - 2) } label: { Image(systemName: "gobackward.5") }
-                Button { ed.irParaSaida(ed.tempoSaida + 2) } label: { Image(systemName: "goforward.5") }
+            Button {
+                mostrarExportar = true
+                Task { await ed.exportar() }
+            } label: {
+                Label("Exportar", systemImage: "square.and.arrow.up")
             }
-            .font(.system(size: 17))
-            .frame(width: 110, alignment: .trailing)
+            .buttonStyle(BotaoPrincipal())
+            .disabled(ed.status != nil)
+            .frame(width: 130, alignment: .trailing)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 6)
