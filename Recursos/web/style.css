@@ -270,3 +270,39 @@ body.lado .autoria { text-align: left; padding-left: 20px; }
 
 /* iPhone: a transcrição não usa modelos do Whisper e o modo celular não se aplica */
 #modelo, #btnCelular { display: none !important; }
+
+/* iPhone: barra do item selecionado, em cima do vídeo */
+.barra-sel { position: absolute; left: 50%; transform: translateX(-50%); top: 8px; z-index: 40; display: flex; gap: 5px;
+  align-items: center; background: rgba(15, 12, 24, .92); border: 1px solid #ffffff22; border-radius: 14px; padding: 5px;
+  box-shadow: 0 6px 20px #0008; white-space: nowrap; max-width: calc(100% - 12px); }
+.barra-sel[hidden] { display: none; }
+.barra-sel button { border: 0; border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 700; background: #2a2340; color: #fff; flex: none; }
+.barra-sel button.perigo { background: #e0245e; }
+#ppExcluirTopo { margin: 4px 0 10px; }
+
+/* iPhone deitado: vídeo em pé à direita, opções à esquerda e linha do tempo embaixo delas */
+@media (orientation: landscape) and (max-height: 560px) {
+  html, body { height: 100%; min-height: 0; overflow: hidden; }
+  body, body.lado { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px minmax(0, 1fr) 150px; }
+  .topo, body.lado .topo { grid-column: 1 / -1; grid-row: 1; height: 44px; position: static; padding: 0 8px; gap: 6px; }
+  .logo small, .nome-projeto, #recentes, #btnLayout, #btnCelular { display: none !important; }
+  .logo img { width: 28px; height: 28px; }
+  .acoes { margin-left: auto; gap: 6px; }
+  .acoes .btn { padding: 6px 10px; font-size: 13px; min-height: 34px; }
+  .corpo, body.lado .corpo { display: contents !important; }
+  .lateral, body.lado .lateral { grid-column: 1; grid-row: 2; min-height: 0; border: 0; }
+  .palco, body.lado .palco { grid-column: 2; grid-row: 2 / 4; order: 0; height: auto; min-height: 0; padding: 4px 8px;
+    width: calc((100vh - 88px) * 9 / 16 + 18px) !important; border-left: 1px solid var(--borda); }
+  .tela, body.lado .tela { height: calc(100% - 44px); max-height: none; width: auto; }
+  .linha-tempo, body.lado .linha-tempo { grid-column: 1; grid-row: 3; height: auto; min-height: 0; }
+  .abas, body.lado .abas { position: static; grid-template-columns: repeat(5, 1fr); padding: 0; }
+  .abas button, body.lado .abas button { font-size: 12px; padding: 4px 2px; min-height: 34px; }
+  .painel, body.lado .painel:not(.chat) { overflow-y: auto; columns: 300px auto; column-gap: 18px; padding: 6px 12px 14px; }
+  .painel > section, body.lado .painel:not(.chat) > section { break-inside: avoid; display: inline-block; width: 100%; }
+  .painel.chat { min-height: 0; }
+  .grade-add, body.lado .grade-add { grid-template-columns: repeat(4, 1fr); }
+  .btn, .grade-add button { min-height: 34px; }
+  .autoria { display: none; }
+  .barra-sel .txt { display: none; }
+  .barra-sel button { padding: 8px 11px; font-size: 15px; }
+}
