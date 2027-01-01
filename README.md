@@ -14,19 +14,21 @@ Copyright © 2026 Antonio Gomes de Souza. Todos os direitos reservados.
 
 Com Apple ID gratuito o app para de abrir depois de 7 dias: é só repetir o passo 3 (os projetos continuam no iPhone).
 
-## O que tem na v0.1
+## O que tem na v0.2
 
-- Vídeo da galeria → transcrição em português no iPhone
-- Corte automático de pausas (e de vícios, se quiser), corte manual e desfazer
-- 8 modelos de legenda, cores, tamanho, arrastar para qualquer lugar, editar ou apagar frases
-- Cards: manchete, número, texto e chamada final (e sugestão automática)
-- 8 filtros de cor + brilho, contraste e saturação
-- Logomarca arrastável
-- Volume da voz e música de fundo (do app Arquivos)
-- Exporta MP4 1080×1920 para o Fotos e compartilha
+A mesma tela do **modo celular** do CinePro do PC, mas rodando inteira no iPhone — sem senha e sem precisar do computador:
+
+- Fase 1 Corte, Fase 2 Visual (todos os cards, motion design, tela dividida, vídeo/imagem por cima), Fase 3 Cor, Fase 4 Áudio e Chat IA
+- Transcrição no iPhone (reconhecimento de fala da Apple)
+- Exportação no iPhone (no PC era o FFmpeg): cortes, zoom, transições, cor/LUT, nitidez, granulado, camadas, música com ducking e efeitos sonoros
+- "Salvar no iPhone" guarda no app Fotos e abre o compartilhar
+
+Ainda não tem no iPhone: "Limpar ruído" e "Normalizar volume" do áudio.
 
 ## Para quem mexe no código
 
 - `Core/` — lógica (cortes, tempo, frases, sugestões), testada no Linux com `swift test --package-path Core`
-- `App/` — SwiftUI + AVFoundation. O mesmo desenho (`Desenho.swift`) é usado na prévia e na exportação.
+- `Recursos/web` — a mesma tela do CinePro do PC (HTML/JS)
+- `App/ServidorHTTP.swift` + `App/Rotas.swift` — servidor interno em 127.0.0.1 com as mesmas rotas do `servidor.py`
+- `App/Exportador.swift` — exportação com AVFoundation + Core Image (faz o papel do FFmpeg)
 - O GitHub Actions gera o projeto com XcodeGen, compila sem assinatura e publica o `.ipa` em Releases a cada envio para `main`.
