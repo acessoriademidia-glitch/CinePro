@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>CinePro</title>
+<link rel="icon" type="image/png" href="/web/img/favicon.png">
+<meta name="author" content="Antonio Gomes de Souza">
+<meta name="copyright" content="© 2026 Antonio Gomes de Souza. Todos os direitos reservados.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<link rel="apple-touch-icon" href="/web/img/cinepro.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:wght@500;600;700;800;900&family=Playfair+Display:ital,wght@1,700;1,800&family=Poppins:wght@600;800;900&display=swap">
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header class="topo">
+  <div class="logo" title="CinePro © 2026 Antonio Gomes de Souza"><img src="/web/img/cinepro-128.png" alt="CinePro"><b>Cine</b><span>Pro</span><small>editor com IA</small></div>
+  <div class="nome-projeto" id="nomeProjeto">Nenhum vídeo aberto</div>
+  <div class="acoes">
+    <button class="btn sec" id="btnCelular" title="Usar o CinePro no celular pelo Wi-Fi">📱 Celular</button>
+    <button class="btn sec" id="btnLayout" title="Trocar o layout da tela">▥ Vídeo na lateral</button>
+    <button class="btn sec icone" id="btnDesfazer" title="Desfazer (Ctrl+Z)" disabled>↶</button>
+    <button class="btn sec icone" id="btnRefazer" title="Refazer (Ctrl+Y)" disabled>↷</button>
+    <label class="btn" title="Abrir um vídeo">
+      <input type="file" id="arquivo" accept="video/*" hidden>Abrir vídeo
+    </label>
+    <select id="recentes" class="btn sec" title="Projetos recentes"><option value="">Recentes…</option></select>
+    <button class="btn destaque" id="btnExportar" disabled>Exportar MP4</button>
+  </div>
+</header>
+
+<main class="corpo">
+  <aside class="lateral">
+    <nav class="abas">
+      <button data-aba="corte" class="ativa"><small>Fase 1</small>Corte</button>
+      <button data-aba="visual"><small>Fase 2</small>Visual</button>
+      <button data-aba="cor"><small>Fase 3</small>Cor</button>
+      <button data-aba="audio"><small>Fase 4</small>Áudio</button>
+      <button data-aba="chat" class="aba-ia"><small>✦</small>Chat IA</button>
+    </nav>
+
+    <!-- ===================== FASE 1: CORTE ===================== -->
+    <div class="painel" data-painel="corte">
+      <section class="props">
+        <h3>Transcrição e legenda automática</h3>
+        <div class="dupla">
+          <select id="modelo" title="Qualidade da transcrição">
+            <option value="base">Rápida</option>
+            <option value="small" selected>Equilibrada</option>
+            <option value="medium">Precisa (lenta)</option>
+          </select>
+          <button class="btn" id="btnTranscrever" disabled>Transcrever</button>
+        </div>
+        <label class="linha"><input type="checkbox" id="autoTranscrever" checked> Transcrever sozinho ao abrir um vídeo</label>
+      </section>
+
+      <section class="props">
+        <h3>Corte automático</h3>
+        <label class="linha"><input type="checkbox" id="cSilencios" checked> Tirar pausas e silêncios</label>
+        <label>Pausas maiores que <input type="range" id="cLimite" min="0.2" max="1.5" step="0.05" value="0.45"><output></output></label>
+        <label class="linha"><input type="checkbox" id="cRepeticoes" checked> Tirar frases repetidas (erros de gravação)</label>
+        <label class="linha"><input type="checkbox" id="cVicios" checked> Tirar "ahn", "hum", "éé"</label>
+        <button class="btn ia largo" id="btnCortar" disabled>✂ Cortar automaticamente</button>
+        <p class="dica" id="infoCortes">Os trechos cortados ficam em vermelho na linha do tempo.</p>
+        <button class="btn sec largo" id="btnRestaurar" disabled>Restaurar todos os cortes</button>
+      </section>
+
+      <section class="props">
+        <h3>Cortar na mão</h3>
+        <div class="dupla">
+          <button class="btn" id="btnMarcaIn" title="Tecla I">[ Marcar início</button>
+          <button class="btn" id="btnMarcaOut" title="Tecla O">Marcar fim ]</button>
+        </div>
+        <button class="btn destaque largo" id="btnCortarMarca" disabled title="Tecla X">✂ Cortar trecho marcado</button>
+        <div class="dupla">
+          <button class="btn sec" id="btnCortarInicio">✂ Do começo até aqui</button>
+          <button class="btn sec" id="btnCortarFim">✂ Daqui até o fim</button>
+        </div>
+        <p class="dica" id="infoMarca">Leve a agulha até o ponto e marque o início (I) e o fim (O). Depois corte (X).</p>
+        <p class="dica">Outros jeitos: <b>Shift + arrastar</b> na onda do áudio. Para ajustar um corte, arraste a borda vermelha. Clique num corte e aperte <b>Delete</b> para devolver o trecho.</p>
+      </section>
+
+      <section class="props">
+        <h3>Transições nos cortes</h3>
+        <label>Efeito
+          <select id="tEfeito">
+            <option value="nenhuma">Nenhum (corte seco)</option>
+            <option value="dissolver">Dissolver</option>
+            <option value="deslizar">Deslizar</option>
+            <option value="subir">Deslizar para cima</option>
+            <option value="chicote">Chicote (whip)</option>
+            <option value="zoom">Zoom</option>
+            <option value="circulo">Círculo</option>
+            <option value="pixelizar">Pixelizar</option>
+            <option value="radial">Radial</option>
+            <option value="flash">Flash branco</option>
+            <option value="variar">Variar (um diferente em cada corte)</option>
+          </select>
+        </label>
+        <label>Duração <input type="range" id="tDuracao" min="0.15" max="0.6" step="0.05" value="0.3"><output></output></label>
+        <label class="linha"><input type="checkbox" id="tZoomAlt"> Zoom alternado em cada corte (jump cut)</label>
+        <label>Força do zoom <input type="range" id="tNivel" min="1.05" max="1.35" step="0.01" value="1.15"><output></output></label>
+        <label>Altura do rosto <input type="range" id="tFy" min="0" max="1" step="0.05" value="0.35"><output></output></label>
+        <p class="dica">A prévia mostra uma versão simplificada da transição; no MP4 ela sai completa.</p>
+      </section>
+
+      <section class="props">
+        <h3>Zoom no rosto</h3>
+        <button class="btn largo" id="btnZoom" disabled>+ Zoom no ponto atual</button>
+        <p class="dica">Aparece na faixa "Zoom" da linha do tempo. Clique nele para ajustar.</p>
+      </section>
+    </div>
+
+    <!-- ===================== FASE 2: VISUAL ===================== -->
+    <div class="painel" data-painel="visual" hidden>
+      <section class="props">
+        <button class="btn ia largo" id="btnSugerir" disabled>✦ Sugerir cards com IA</button>
+        <button class="btn largo" data-add="midia">🎞 Colocar vídeo ou imagem por cima</button>
+        <input type="file" id="arquivoCamada" accept="video/*,image/*" hidden>
+        <h3>Adicionar no ponto atual</h3>
+        <div class="grade-add">
+          <button data-add="lista"><b>1</b>Card numerado</button>
+          <button data-add="texto"><b>Aa</b>Card de texto</button>
+          <button data-add="icone"><b>★</b>Card com ícone</button>
+          <button data-add="onda"><b>〜</b>Onda + check</button>
+          <button data-add="comparacao"><b>✓✗</b>Certo × errado</button>
+          <button data-add="gancho"><b>⚡</b>Manchete</button>
+          <button data-add="numero"><b>11</b>Número grande</button>
+          <button data-add="progresso"><b>▬</b>Barra de progresso</button>
+          <button data-add="final"><b>💬</b>Tela final (CTA)</button>
+          <button data-add="dividida" class="novo"><b>◫</b>Tela dividida</button>
+          <button data-add="titulo" class="novo"><b>Tt</b>Título editorial</button>
+          <button data-add="selo" class="novo"><b>▭</b>Selo de destaque</button>
+          <button data-add="checklist" class="novo"><b>☑</b>Checklist</button>
+          <button data-add="passos" class="novo"><b>01</b>Passos</button>
+          <button data-add="cronometro" class="novo"><b>⏱</b>Cronômetro</button>
+          <button data-add="grafico" class="novo"><b>📊</b>Gráfico</button>
+          <button data-add="navegador" class="novo"><b>🖥</b>Janela de site</button>
+          <button data-add="equacao" class="novo"><b>=</b>Equação</button>
+        </div>
+        <input type="file" id="arquivoImagem" accept="image/*" hidden>
+        <label>Tema dos cards
+          <select id="temaCards"><option value="claro">Claro</option><option value="vidro">Vidro escuro</option><option value="marca">Cor da marca</option></select>
+        </label>
+        <p class="dica">Dica: clique num card na prévia e arraste para mover. A roda do mouse muda o tamanho.</p>
+      </section>
+      <section class="props">
+        <h3>Logomarca</h3>
+        <div class="logo-linha"><img id="logoMini" alt="" hidden><label class="btn largo"><input type="file" id="arquivoLogo" accept="image/*" hidden>🏷 Escolher logomarca</label></div>
+        <label class="linha"><input type="checkbox" id="logoAtivo"> Mostrar a logo no vídeo</label>
+        <label>Tamanho <input type="range" id="logoTamanho" min="0.05" max="0.6" step="0.01" value="0.2"><output></output></label>
+        <label>Opacidade <input type="range" id="logoOpacidade" min="0.1" max="1" step="0.05" value="1"><output></output></label>
+        <div class="cantos">
+          <button data-canto="0.15,0.07">↖</button><button data-canto="0.5,0.07">↑</button><button data-canto="0.85,0.07">↗</button>
+          <button data-canto="0.15,0.93">↙</button><button data-canto="0.5,0.93">↓</button><button data-canto="0.85,0.93">↘</button>
+        </div>
+        <p class="dica">A logo fica salva para todos os seus vídeos. Arraste ela na prévia para pôr onde quiser.</p>
+      </section>
+      <section id="painelProps" class="props"></section>
+      <section class="props">
+        <h3>Legenda</h3>
+        <label class="linha"><input type="checkbox" id="legAtiva" checked> Mostrar legenda</label>
+        <div class="grade-modelos" id="gradeModelos"></div>
+        <div class="dupla">
+          <label>Estilo <select id="legEstilo"></select></label>
+          <label>Animação <select id="legAnimacao"></select></label>
+        </div>
+        <label class="linha"><input type="checkbox" id="legEnfase"> Ênfase automática (destaca a palavra mais forte)</label>
+        <div class="dupla">
+          <label>Fonte
+            <select id="legFonte">
+              <option>Montserrat</option><option>Poppins</option><option>Anton</option><option>Bebas Neue</option>
+            </select>
+          </label>
+        </div>
+        <label>Palavras por vez <input type="range" id="legPalavras" min="1" max="6" value="3"><output></output></label>
+        <label>Tamanho <input type="range" id="legTamanho" min="40" max="110" value="72"><output></output></label>
+        <label>Altura na tela <input type="range" id="legPosY" min="0.05" max="0.95" step="0.01" value="0.8"><output></output></label>
+        <button class="btn sec largo" id="btnLegCentro">Centralizar legenda</button>
+        <button class="btn largo" id="btnListaLeg">📝 Editar ou apagar legendas</button>
+        <div class="lista-leg" id="listaLegendas" hidden></div>
+        <p class="dica">Você também pode arrastar a legenda na prévia para qualquer lugar.</p>
+        <label class="linha"><input type="checkbox" id="legMaiusculas" checked> Letras maiúsculas</label>
+        <div class="cores cores4">
+          <label>Destaque <input type="color" id="legCor" value="#ffe14d"></label>
+          <label>Texto <input type="color" id="legCorTexto" value="#ffffff"></label>
+          <label>Contorno <input type="color" id="legCorContorno" value="#000000"></label>
+          <label>Caixa/brilho <input type="color" id="legCorCaixa" value="#7c3aed"></label>
+        </div>
+        <div class="cores">
+          <label>Cor da marca (cards) <input type="color" id="corMarca" value="#7c3aed"></label>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== FASE 3: COR ===================== -->
+    <div class="painel" data-painel="cor" hidden>
+      <section class="props">
+        <h3>Filtros</h3>
+        <div class="grade-filtros" id="gradeFiltros"></div>
+        <label>Intensidade do filtro <input type="range" id="corIntensidade" min="0" max="100" step="1" value="100"><output></output></label>
+        <div class="dupla">
+          <button class="btn ia" id="btnCorAuto">✨ Correção automática</button>
+          <button class="btn" id="btnAntesDepois" title="Segure para ver o vídeo original">Antes/depois</button>
+        </div>
+      </section>
+      <section class="props">
+        <h3>Ajustes</h3>
+        <div id="ajustesCor"></div>
+        <button class="btn sec largo" id="btnCorZerar">Zerar filtro e ajustes</button>
+      </section>
+      <section class="props">
+        <h3>LUT (.cube)</h3>
+        <label class="btn largo"><input type="file" id="arquivoLut" accept=".cube" hidden>🎨 Carregar LUT</label>
+        <p class="dica" id="nomeLut">Nenhum LUT.</p>
+        <label>Intensidade do LUT <input type="range" id="corLutIntensidade" min="0" max="100" step="1" value="100"><output></output></label>
+        <button class="btn sec largo" id="btnLutRemover" disabled>Remover LUT</button>
+        <p class="dica">Os mesmos LUTs vendidos para CapCut, Premiere e DaVinci funcionam aqui.</p>
+      </section>
+    </div>
+
+    <!-- ===================== FASE 4: ÁUDIO ===================== -->
+    <div class="painel" data-painel="audio" hidden>
+      <section class="props">
+        <h3>Voz</h3>
+        <label class="linha"><input type="checkbox" id="aLimpar"> Limpar ruído de fundo</label>
+        <label>Força da limpeza
+          <select id="aForca"><option value="leve">Leve</option><option value="media" selected>Média</option><option value="forte">Forte</option></select>
+        </label>
+        <label>Volume do áudio original <input type="range" id="aVolume" min="0" max="200" step="5" value="100"><output></output></label>
+        <label class="linha"><input type="checkbox" id="aNormalizar" checked> Deixar o volume da voz no padrão do Instagram</label>
+        <p class="dica">A limpeza é aplicada na exportação.</p>
+      </section>
+      <section class="props">
+        <h3>Música de fundo</h3>
+        <label class="btn largo">
+          <input type="file" id="arquivoMusica" accept="audio/*" hidden>♪ Escolher música
+        </label>
+        <p class="dica" id="nomeMusica">Nenhuma música.</p>
+        <label class="linha"><input type="checkbox" id="mAtiva"> Usar música</label>
+        <label>Volume da música <input type="range" id="mVolume" min="0" max="0.6" step="0.01" value="0.15"><output></output></label>
+        <label class="linha"><input type="checkbox" id="mDucking" checked> Abaixar a música quando eu falo</label>
+        <label class="linha"><input type="checkbox" id="mFade" checked> Entrada e saída suaves</label>
+      </section>
+      <section class="props">
+        <h3>Efeitos sonoros automáticos</h3>
+        <label class="linha"><input type="checkbox" id="sAtivo" checked> Usar efeitos sonoros</label>
+        <label>Volume dos efeitos <input type="range" id="sVolume" min="0" max="100" step="1" value="50"><output></output></label>
+        <label class="linha"><input type="checkbox" id="sTransicoes" checked> "Whoosh" nas transições <button class="mini" data-testar-som="whoosh">▶</button></label>
+        <label class="linha"><input type="checkbox" id="sCards" checked> "Pop" quando um card aparece <button class="mini" data-testar-som="pop">▶</button></label>
+        <label class="linha"><input type="checkbox" id="sDigitacao" checked> Teclas na palavra digitada <button class="mini" data-testar-som="tecla">▶</button></label>
+        <p class="dica">Para usar seus próprios sons, troque os arquivos da pasta <b>sons</b> do CinePro (whoosh, pop, tecla, ding).</p>
+      </section>
+    </div>
+
+    <!-- ===================== CHAT IA ===================== -->
+    <div class="painel chat" data-painel="chat" hidden>
+      <div class="mensagens" id="mensagens">
+        <div class="msg ia">Oi! Me diga o que mudar no vídeo. Exemplos:
+          <div class="chips">
+            <button>corta as pausas</button>
+            <button>legenda amarela e maior</button>
+            <button>coloca zoom alternado nos cortes</button>
+            <button>cria os cards automaticamente</button>
+            <button>adiciona um card aos 5s escrito "3 dicas rápidas"</button>
+            <button>limpa o ruído da voz</button>
+          </div>
+        </div>
+      </div>
+      <div class="envio">
+        <textarea id="chatTexto" placeholder="Ex.: coloca uma manchete no começo escrito &quot;Ninguém te conta isso&quot;"></textarea>
+        <button class="btn destaque" id="chatEnviar">Enviar</button>
+      </div>
+      <details class="config-ia">
+        <summary>⚙ Configurar IA do chat</summary>
+        <label>Inteligência
+          <select id="iaProvedor">
+            <option value="regras">Comandos básicos (grátis, sem IA)</option>
+            
+            <option value="claude">Claude (precisa de chave de API)</option>
+          </select>
+        </label>
+        <label id="linhaChave">Chave da API <input type="password" id="iaChave" placeholder="sk-ant-..."></label>
+        <label>Modelo (opcional) <input type="text" id="iaModelo" placeholder="automático"></label>
+        <button class="btn" id="iaSalvar">Salvar</button>
+        <p class="dica">Comandos básicos entendem pedidos simples. Para pedidos livres, use o Claude com a sua chave de API (precisa de internet).</p>
+      </details>
+    </div>
+    <div class="autoria">CinePro © 2026 Antonio Gomes de Souza · Todos os direitos reservados</div>
+  </aside>
+
+  <section class="palco" id="palco">
+    <div class="tela" id="tela">
+      <div class="quadro" id="quadro">
+        <video id="video" playsinline preload="auto"></video>
+        <canvas id="corGL"></canvas>
+      </div>
+      <div class="camadas-video" id="camadasVideo"></div>
+      <div class="flash" id="flash"></div>
+      <canvas id="camada"></canvas>
+      <div class="sel-prev" id="selPrev" hidden></div>
+      <div class="vazio" id="vazio">
+        <div>
+          <img class="logo-vazio" src="/web/img/cinepro.png" alt="CinePro">
+          <h2>Arraste um vídeo vertical aqui</h2>
+          <p>ou clique em <b>Abrir vídeo</b>. O app transcreve, corta as pausas e você deixa a IA sugerir os cards.</p>
+        </div>
+      </div>
+    </div>
+    <div class="controles">
+      <button id="btnPlay" class="redondo" title="Play/Pause (espaço)">▶</button>
+      <span id="tempo">0:00.0 / 0:00.0</span>
+      <span class="dica" id="tempoFinal"></span>
+    </div>
+    <audio id="musica" preload="auto"></audio>
+  </section>
+</main>
+
+<footer class="linha-tempo">
+  <div class="lt-topo">
+    <span id="statusTxt">Abra um vídeo para começar.</span>
+    <label class="zoom">Zoom <input type="range" id="zoom" min="10" max="400" value="80"></label>
+  </div>
+  <div class="lt-rolagem" id="rolagem">
+    <div class="lt-conteudo" id="conteudo">
+      <canvas id="regua" class="regua"></canvas>
+      <div class="midia" id="midia">
+        <canvas id="miniaturas" class="miniaturas"></canvas>
+        <canvas id="onda" class="onda"></canvas>
+        <div class="cortes" id="trilhaCortes"></div>
+        <div class="selecao" id="selecaoCorte" hidden></div>
+        <div class="marca-io" id="marcaIO" hidden></div>
+      </div>
+      <div class="trilha palavras" id="trilhaPalavras"></div>
+      <div class="trilha elementos" id="trilhaElementos"></div>
+      <div class="trilha zooms" id="trilhaZooms"><span class="rotulo">Zoom</span></div>
+      <div class="agulha" id="agulha"></div>
+    </div>
+  </div>
+</footer>
+
+<div class="modal" id="modalCelular" hidden>
+  <div class="caixa celular-caixa">
+    <h3>📱 Usar o CinePro no celular</h3>
+    <label class="linha-cel"><input type="checkbox" id="celAtivo"> Ligar o modo celular</label>
+    <div id="celInfo" hidden>
+      <div class="cel-grade">
+        <canvas id="celQR" width="220" height="220"></canvas>
+        <div>
+          <p><b>1.</b> Celular e computador no <b>mesmo Wi-Fi</b>.</p>
+          <p><b>2.</b> Aponte a câmera do celular para o código.</p>
+          <p><b>3.</b> Ou digite no navegador do celular:<br><code id="celUrl"></code></p>
+          <p>Senha: <b class="cel-pin" id="celPin"></b></p>
+        </div>
+      </div>
+      <p class="dica">Na primeira vez, o Windows pode perguntar se o Python pode acessar a rede: marque <b>Redes privadas</b> e clique em <b>Permitir</b>. O computador precisa ficar ligado com o CinePro aberto.</p>
+      <button class="btn sec" id="celNovoPin">Gerar nova senha (desconecta os celulares)</button>
+    </div>
+    <div class="modal-acoes"><button class="btn sec" id="celFechar">Fechar</button></div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="caixa">
+    <h3 id="modalTitulo">Exportando…</h3>
+    <div class="barra"><div id="modalBarra"></div></div>
+    <p id="modalTexto"></p>
+    <div class="modal-acoes">
+      <a class="btn destaque" id="modalBaixar" hidden download>Salvar no iPhone</a>
+      <button class="btn sec" id="modalFechar">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/web/js/estado.js"></script>
+<script src="/web/js/tempo.js"></script>
+<script src="/web/js/desenho.js"></script>
+<script src="/web/js/legendas.js"></script>
+<script src="/web/js/motion.js"></script>
+<script src="/web/js/camadas.js"></script>
+<script src="/web/js/cor.js"></script>
+<script src="/web/js/sons.js"></script>
+<script src="/web/js/linha.js"></script>
+<script src="/web/js/paineis.js"></script>
+<script src="/web/js/edicao.js"></script>
+<script src="/web/js/chat.js"></script>
+<script src="/web/js/exportar.js"></script>
+<script src="/web/js/interacao.js"></script>
+<script src="/web/js/main.js"></script>
+<script src="/web/js/vendor/qrcode.js"></script>
+<script src="/web/js/celular.js"></script>
+</body>
+</html>

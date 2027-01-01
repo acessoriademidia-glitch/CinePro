@@ -9,7 +9,14 @@ targets:
   CinePro:
     type: application
     platform: iOS
-    sources: [App]
+    sources:
+      - path: App
+      - path: Recursos/web
+        type: folder
+        buildPhase: resources
+      - path: Recursos/sons
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: CineCore
     settings:
@@ -17,8 +24,8 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: br.com.cinepro.app
         PRODUCT_NAME: CinePro
-        MARKETING_VERSION: 0.1.0
-        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 0.2.0
+        CURRENT_PROJECT_VERSION: 2
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

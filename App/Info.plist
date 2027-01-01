@@ -15,8 +15,12 @@
     <key>ITSAppUsesNonExemptEncryption</key><false/>
     <key>LSRequiresIPhoneOS</key><true/>
     <key>NSSpeechRecognitionUsageDescription</key><string>Para transcrever a sua fala e criar as legendas automáticas, no próprio iPhone.</string>
-    <key>NSPhotoLibraryUsageDescription</key><string>Para escolher o vídeo e a logomarca da sua galeria.</string>
+    <key>NSPhotoLibraryUsageDescription</key><string>Para escolher vídeos, fotos e a logomarca da sua galeria.</string>
     <key>NSPhotoLibraryAddUsageDescription</key><string>Para salvar o vídeo editado na sua galeria de Fotos.</string>
+    <key>NSCameraUsageDescription</key><string>Para gravar um vídeo novo direto no CinePro.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Para gravar o som do vídeo novo.</string>
+    <key>NSAppTransportSecurity</key>
+    <dict><key>NSAllowsLocalNetworking</key><true/></dict>
     <key>UIFileSharingEnabled</key><true/>
     <key>LSSupportsOpeningDocumentsInPlace</key><true/>
     <key>UILaunchScreen</key><dict/>

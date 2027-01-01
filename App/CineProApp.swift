@@ -1,268 +1,240 @@
 // CinePro — Copyright (c) 2026 Antonio Gomes de Souza. Todos os direitos reservados.
+// No iPhone o CinePro abre a mesma tela do "modo celular" do PC, mas tudo roda no próprio aparelho:
+// um servidor interno (127.0.0.1) faz o papel do servidor.py, sem senha e sem precisar do computador.
 import SwiftUI
-import PhotosUI
+import UIKit
+import WebKit
 import AVFoundation
-import CineCore
+import Photos
 
 @main
 struct CineProApp: App {
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        try? AVAudioSession.sharedInstance().setActive(true)
     }
     var body: some Scene {
         WindowGroup {
-            InicioView()
+            Tela()
+                .ignoresSafeArea()
                 .preferredColorScheme(.dark)
-                .tint(Tema.roxo)
         }
     }
 }
 
-enum Tema {
-    static let roxo = Color(hex: "#C04DFF")
-    static let azul = Color(hex: "#6A2BFF")
-    static let fundo = Color(hex: "#0D0B14")
-    static let cartao = Color(hex: "#15111F")
-    static let cartao2 = Color(hex: "#221B33")
-    static let apagado = Color(hex: "#8F87A6")
-    static let gradiente = LinearGradient(colors: [Color(hex: "#D43CFF"), Color(hex: "#6A2BFF")],
-                                          startPoint: .topLeading, endPoint: .bottomTrailing)
+struct Tela: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controle { Controle() }
+    func updateUIViewController(_ c: Controle, context: Context) {}
 }
 
-struct BotaoPrincipal: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 16, weight: .bold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(Tema.gradiente, in: RoundedRectangle(cornerRadius: 14))
-            .opacity(configuration.isPressed ? 0.75 : 1)
+let corFundo = UIColor(red: 13 / 255, green: 15 / 255, blue: 20 / 255, alpha: 1)
+
+final class Controle: UIViewController, WKNavigationDelegate, WKUIDelegate {
+    private var web: WKWebView!
+    private var servidor: ServidorHTTP?
+    private var porta: UInt16 = 4200
+    private var carregou = false
+    private let aviso = UILabel()
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = corFundo
+
+        let cfg = WKWebViewConfiguration()
+        cfg.allowsInlineMediaPlayback = true
+        cfg.mediaTypesRequiringUserActionForPlayback = []
+        cfg.websiteDataStore = .default()
+        web = WKWebView(frame: .zero, configuration: cfg)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.isOpaque = false
+        web.backgroundColor = corFundo
+        web.scrollView.backgroundColor = corFundo
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.allowsBackForwardNavigationGestures = false
+        if #available(iOS 16.4, *) { web.isInspectable = true }
+        web.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(web)
+
+        // A página fica entre a barra de cima (relógio, Wi‑Fi, bateria) e a barrinha de início.
+        let guia = view.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            web.topAnchor.constraint(equalTo: guia.topAnchor),
+            web.bottomAnchor.constraint(equalTo: guia.bottomAnchor),
+            web.leadingAnchor.constraint(equalTo: guia.leadingAnchor),
+            web.trailingAnchor.constraint(equalTo: guia.trailingAnchor),
+        ])
+
+        aviso.text = "Abrindo o CinePro…"
+        aviso.textColor = UIColor(white: 0.6, alpha: 1)
+        aviso.font = .systemFont(ofSize: 15, weight: .medium)
+        aviso.numberOfLines = 0
+        aviso.textAlignment = .center
+        aviso.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(aviso)
+        NSLayoutConstraint.activate([
+            aviso.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            aviso.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            aviso.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -48),
+        ])
+
+        ligarServidor(tentativa: 0)
+        NotificationCenter.default.addObserver(self, selector: #selector(voltouParaFrente),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
     }
-}
 
-struct Chip: View {
-    let texto: String
-    var icone: String? = nil
-    let ligado: Bool
-    let acao: () -> Void
-    var body: some View {
-        Button(action: acao) {
-            HStack(spacing: 5) {
-                if let icone { Image(systemName: icone) }
-                Text(texto)
+    // MARK: servidor interno
+
+    private func ligarServidor(tentativa: Int) {
+        servidor?.parar()
+        let p = porta
+        let s = ServidorHTTP(porta: p) { pedido in await Nucleo.shared.tratar(pedido) }
+        servidor = s
+        s.iniciar { [weak self] ok in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if ok {
+                    if !self.carregou { self.abrirPagina() }
+                } else if tentativa < 6 {
+                    self.porta = 4200 + UInt16(tentativa + 1) * 7
+                    self.ligarServidor(tentativa: tentativa + 1)
+                } else {
+                    self.aviso.text = "Não consegui iniciar o CinePro. Feche o app e abra de novo."
+                }
             }
-            .font(.system(size: 13, weight: .semibold))
-            .padding(.horizontal, 11)
-            .padding(.vertical, 8)
-            .foregroundStyle(ligado ? Color.white : Color(hex: "#D8CCF7"))
-            .background(ligado ? Color(hex: "#2D1D48") : Tema.cartao2, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(ligado ? Tema.roxo : Color.clear, lineWidth: 1.5))
         }
-        .buttonStyle(.plain)
     }
-}
 
-// MARK: - Início
+    private func abrirPagina() {
+        carregou = true
+        web.load(URLRequest(url: URL(string: "http://127.0.0.1:\(porta)/")!))
+    }
 
-struct InicioView: View {
-    @State private var projetos: [Projeto] = []
-    @State private var escolhido: PhotosPickerItem? = nil
-    @State private var importando = false
-    @State private var aberto: Projeto? = nil
-    @State private var erro: String? = nil
-    @State private var paraApagar: Projeto? = nil
-    @State private var mostrarSobre = false
+    /// O iPhone pode desligar o servidor quando o app fica em segundo plano; ao voltar, religa se precisar.
+    @objc private func voltouParaFrente() {
+        let url = URL(string: "http://127.0.0.1:\(porta)/api/saude")!
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 1.5
+        URLSession.shared.dataTask(with: req) { [weak self] _, resp, _ in
+            let vivo = (resp as? HTTPURLResponse)?.statusCode == 200
+            if !vivo {
+                DispatchQueue.main.async { self?.ligarServidor(tentativa: 0) }
+            }
+        }.resume()
+    }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    cabecalho
-                    if !projetos.isEmpty {
-                        Text("RECENTES").font(.system(size: 12, weight: .bold)).foregroundStyle(Tema.apagado)
-                            .padding(.top, 8)
-                        ForEach(projetos) { p in
-                            Button { aberto = p } label: { LinhaProjeto(projeto: p) }
-                                .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button(role: .destructive) { paraApagar = p } label: { Label("Apagar", systemImage: "trash") }
-                                }
-                        }
+    // MARK: navegação
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        aviso.isHidden = true
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url else { return .allow }
+        if url.host == "127.0.0.1" {
+            if url.path.hasPrefix("/api/baixar/") {
+                let pid = url.lastPathComponent
+                salvarVideo(pid)
+                return .cancel
+            }
+            return .allow
+        }
+        if url.scheme == "http" || url.scheme == "https" {
+            _ = await UIApplication.shared.open(url)
+            return .cancel
+        }
+        return .allow
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.reload()
+    }
+
+    // MARK: salvar o vídeo pronto
+
+    private func salvarVideo(_ pid: String) {
+        guard let pasta = try? Nucleo.shared.pasta(pid) else { return }
+        let arquivo = pasta.appendingPathComponent("video_editado.mp4")
+        guard FileManager.default.fileExists(atPath: arquivo.path) else {
+            mostrar("O vídeo ainda não está pronto.")
+            return
+        }
+        // cópia com nome amigável para compartilhar
+        let nome = "CinePro-\(Int(Date().timeIntervalSince1970)).mp4"
+        let copia = FileManager.default.temporaryDirectory.appendingPathComponent(nome)
+        try? FileManager.default.removeItem(at: copia)
+        try? FileManager.default.copyItem(at: arquivo, to: copia)
+        Task { @MainActor in
+            let estado = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+            var salvo = false
+            if estado == .authorized || estado == .limited {
+                do {
+                    try await PHPhotoLibrary.shared().performChanges {
+                        _ = PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: arquivo)
                     }
-                    Text("O QUE ELE FAZ SOZINHO").font(.system(size: 12, weight: .bold)).foregroundStyle(Tema.apagado)
-                        .padding(.top, 8)
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                        Recurso(icone: "scissors", texto: "Corta pausas e silêncios")
-                        Recurso(icone: "captions.bubble", texto: "Legenda palavra por palavra")
-                        Recurso(icone: "rectangle.on.rectangle", texto: "Sugere cards nos momentos certos")
-                        Recurso(icone: "camera.filters", texto: "Cor, música e logo")
-                    }
-                    Text("© 2026 Antonio Gomes de Souza")
-                        .font(.footnote).foregroundStyle(Tema.apagado)
-                        .frame(maxWidth: .infinity).padding(.top, 20)
-                }
-                .padding(18)
-            }
-            .background(Tema.fundo.ignoresSafeArea())
-            .navigationTitle("CinePro")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { mostrarSobre = true } label: { Image(systemName: "info.circle") }
+                    salvo = true
+                } catch {
+                    salvo = false
                 }
             }
+            let a = UIAlertController(title: salvo ? "Vídeo salvo no app Fotos ✓" : "Salvar o vídeo",
+                                      message: salvo ? "Quer mandar agora para o Instagram, WhatsApp…?" :
+                                        "Não tive permissão para o app Fotos. Você pode salvar ou mandar por aqui.",
+                                      preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "Compartilhar", style: .default) { [weak self] _ in self?.compartilhar(copia) })
+            a.addAction(UIAlertAction(title: "OK", style: .cancel))
+            self.present(a, animated: true)
         }
-        .onAppear { projetos = Armazem.listar() }
-        .onChange(of: escolhido) { _, novo in
-            guard let novo else { return }
-            Task { await importar(novo) }
-        }
-        .fullScreenCover(item: $aberto, onDismiss: { projetos = Armazem.listar() }) { p in
-            EditorView(projeto: p)
-        }
-        .overlay {
-            if importando {
-                ZStack {
-                    Color.black.opacity(0.6).ignoresSafeArea()
-                    VStack(spacing: 12) {
-                        ProgressView().controlSize(.large)
-                        Text("Trazendo o vídeo da galeria…").font(.headline)
-                    }
-                    .padding(28)
-                    .background(Tema.cartao, in: RoundedRectangle(cornerRadius: 20))
-                }
-            }
-        }
-        .alert("Ops", isPresented: Binding(get: { erro != nil }, set: { if !$0 { erro = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(erro ?? "") }
-        .confirmationDialog("Apagar este projeto?", isPresented: Binding(get: { paraApagar != nil }, set: { if !$0 { paraApagar = nil } }),
-                            titleVisibility: .visible) {
-            Button("Apagar", role: .destructive) {
-                if let p = paraApagar { Armazem.apagar(p) }
-                paraApagar = nil
-                projetos = Armazem.listar()
-            }
-        } message: { Text("O vídeo original continua na sua galeria.") }
-        .sheet(isPresented: $mostrarSobre) { SobreView() }
     }
 
-    var cabecalho: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image("LogoApp").resizable().frame(width: 64, height: 64).clipShape(RoundedRectangle(cornerRadius: 16))
-            Text("Edite seu vídeo falado").font(.system(size: 26, weight: .bold))
-            Text("Escolha um vídeo da galeria. O app transcreve, corta as pausas e coloca legenda sozinho — tudo no próprio iPhone.")
-                .font(.system(size: 14)).foregroundStyle(Color(hex: "#B6A9D6"))
-            PhotosPicker(selection: $escolhido, matching: .videos) {
-                Label("Novo vídeo da galeria", systemImage: "plus")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(BotaoPrincipal())
-            .padding(.top, 6)
-        }
-        .padding(20)
-        .background(
-            RadialGradient(colors: [Color(hex: "#3A1470"), Color(hex: "#160F26")], center: .topLeading, startRadius: 0, endRadius: 380),
-            in: RoundedRectangle(cornerRadius: 26)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color(hex: "#2E2347")))
+    private func compartilhar(_ url: URL) {
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        vc.popoverPresentationController?.sourceView = view
+        vc.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        present(vc, animated: true)
     }
 
-    func importar(_ item: PhotosPickerItem) async {
-        importando = true
-        defer {
-            importando = false
-            escolhido = nil
-        }
-        do {
-            guard let filme = try await item.loadTransferable(type: FilmeArquivo.self) else {
-                erro = "Não consegui abrir esse vídeo."
-                return
-            }
-            let p = try await Armazem.criar(de: filme.url)
-            try? FileManager.default.removeItem(at: filme.url)
-            projetos = Armazem.listar()
-            aberto = p
-        } catch {
-            erro = "Não consegui abrir esse vídeo: \(error.localizedDescription)"
+    private func mostrar(_ msg: String) {
+        let a = UIAlertController(title: nil, message: msg, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .cancel))
+        present(a, animated: true)
+    }
+
+    // MARK: alert(), confirm() e prompt() da página
+
+    private var topo: UIViewController {
+        var v: UIViewController = self
+        while let p = v.presentedViewController { v = p }
+        return v
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "OK", style: .default) { _ in c.resume() })
+            topo.present(a, animated: true)
         }
     }
-}
 
-struct Recurso: View {
-    let icone: String
-    let texto: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icone).font(.system(size: 20)).foregroundStyle(Tema.roxo)
-            Text(texto).font(.system(size: 13)).foregroundStyle(Color(hex: "#CFC3EF"))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(Tema.cartao, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-struct LinhaProjeto: View {
-    let projeto: Projeto
-    @State private var capa: UIImage? = nil
-    var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Tema.cartao2
-                if let capa { Image(uiImage: capa).resizable().scaledToFill() }
-            }
-            .frame(width: 46, height: 74)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(projeto.nome).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                Text("\(formatarTempo(projeto.duracao)) · \(projeto.alterado.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.system(size: 12.5)).foregroundStyle(Tema.apagado)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(Tema.apagado)
-        }
-        .padding(10)
-        .background(Tema.cartao, in: RoundedRectangle(cornerRadius: 18))
-        .task {
-            let g = AVAssetImageGenerator(asset: AVURLAsset(url: Armazem.video(projeto)))
-            g.appliesPreferredTrackTransform = true
-            g.maximumSize = CGSize(width: 140, height: 140)
-            if let r = try? await g.image(at: CMTime(seconds: 0.5, preferredTimescale: 600)) {
-                capa = UIImage(cgImage: r.image)
-            }
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in c.resume(returning: false) })
+            a.addAction(UIAlertAction(title: "OK", style: .default) { _ in c.resume(returning: true) })
+            topo.present(a, animated: true)
         }
     }
-}
 
-struct SobreView: View {
-    @Environment(\.dismiss) private var fechar
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 14) {
-                        Image("LogoApp").resizable().frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 14))
-                        VStack(alignment: .leading) {
-                            Text("CinePro").font(.headline)
-                            Text("Versão \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                Section("Direitos autorais") {
-                    Text("Copyright © 2026 Antonio Gomes de Souza. Todos os direitos reservados.")
-                }
-                Section("Privacidade") {
-                    Text("Seus vídeos ficam só no seu iPhone. A transcrição usa o reconhecimento de fala da Apple, no próprio aparelho quando disponível.")
-                }
-                Section("Onde ficam os projetos") {
-                    Text("App Arquivos › No meu iPhone › CinePro")
-                }
-            }
-            .navigationTitle("Sobre")
-            .toolbar { Button("OK") { fechar() } }
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo) async -> String? {
+        await withCheckedContinuation { (c: CheckedContinuation<String?, Never>) in
+            let a = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+            a.addTextField { $0.text = defaultText }
+            a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in c.resume(returning: nil) })
+            a.addAction(UIAlertAction(title: "OK", style: .default) { [weak a] _ in c.resume(returning: a?.textFields?.first?.text ?? "") })
+            topo.present(a, animated: true)
         }
     }
 }
