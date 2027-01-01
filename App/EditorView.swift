@@ -35,21 +35,36 @@ struct EditorView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            barraTopo
-            VisorEditavel(ed: ed)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 12)
-            controles
-            LinhaTempo(ed: ed)
-                .frame(height: 62)
-                .padding(.horizontal, 10)
-            if ed.painelAberto {
-                Painel(ed: ed)
-                    .frame(height: 236)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+        // Alturas fixas calculadas pela tela: nada passa por baixo da barra de status nem da barra de início.
+        GeometryReader { geo in
+            let alturaTopo: CGFloat = 52
+            let alturaControles: CGFloat = 50
+            let alturaLinha: CGFloat = 62
+            let alturaAbas: CGFloat = 56
+            let alturaPainel: CGFloat = ed.painelAberto ? min(236, max(150, geo.size.height * 0.28)) : 0
+            let alturaVideo = max(140, geo.size.height - alturaTopo - alturaControles - alturaLinha - alturaAbas - alturaPainel)
+            VStack(spacing: 0) {
+                barraTopo
+                    .frame(height: alturaTopo)
+                VisorEditavel(ed: ed)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: alturaVideo)
+                    .padding(.horizontal, 12)
+                controles
+                    .frame(height: alturaControles)
+                LinhaTempo(ed: ed)
+                    .frame(height: alturaLinha)
+                    .padding(.horizontal, 10)
+                if ed.painelAberto {
+                    Painel(ed: ed)
+                        .frame(height: alturaPainel)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                barraAbas
+                    .frame(height: alturaAbas)
             }
-            barraAbas
+            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+            .clipped()
         }
         .background(Tema.fundo.ignoresSafeArea())
         .animation(.easeOut(duration: 0.2), value: ed.painelAberto)
@@ -85,12 +100,12 @@ struct EditorView: View {
                 novoNome = ed.projeto.nome
                 renomeando = true
             } label: {
-                Text(ed.projeto.nome).font(.system(size: 16, weight: .bold)).lineLimit(1).foregroundStyle(.white)
+                Text(ed.projeto.nome).font(.system(size: 15, weight: .bold)).lineLimit(1).truncationMode(.tail).foregroundStyle(.white)
             }
             Spacer(minLength: 4)
-            Button { ed.desfazer() } label: { Image(systemName: "arrow.uturn.backward") }
+            Button { ed.desfazer() } label: { Image(systemName: "arrow.uturn.backward").frame(width: 34, height: 36) }
                 .disabled(!ed.podeDesfazer)
-            Button { ed.refazer() } label: { Image(systemName: "arrow.uturn.forward") }
+            Button { ed.refazer() } label: { Image(systemName: "arrow.uturn.forward").frame(width: 34, height: 36) }
                 .disabled(!ed.podeRefazer)
             Button("Exportar") {
                 mostrarExportar = true
@@ -143,7 +158,7 @@ struct EditorView: View {
                 .buttonStyle(.plain)
             }
         }
-        .background(Color(hex: "#120E1C"))
+        .background(Color(hex: "#120E1C").ignoresSafeArea(edges: .bottom))
         .overlay(Rectangle().fill(Color(hex: "#241D36")).frame(height: 1), alignment: .top)
     }
 }

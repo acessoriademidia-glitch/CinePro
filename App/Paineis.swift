@@ -21,6 +21,15 @@ struct Painel: View {
         }
         .background(Tema.cartao)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22))
+        .overlay(alignment: .top) {
+            // puxador: toque para esconder o painel e ver o vídeo maior
+            Button { ed.painelAberto = false } label: {
+                Capsule().fill(Color.white.opacity(0.25)).frame(width: 40, height: 5)
+                    .frame(width: 90, height: 16)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 
@@ -354,7 +363,7 @@ struct PainelCor: View {
             }
             .onChange(of: itemLogo) { _, novo in
                 guard let novo else { return }
-                Task {
+                Task { @MainActor in
                     if let dados = try? await novo.loadTransferable(type: Data.self) { ed.definirLogo(dados) }
                     itemLogo = nil
                 }
